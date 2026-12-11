@@ -35,6 +35,15 @@ async function resolveSpaceId(api, route, spaceKey) {
   return String(space.id);
 }
 
+async function readErrorBody(res) {
+  try {
+    const text = await res.clone().text();
+    return text ? text.slice(0, 400) : '(empty body)';
+  } catch (err) {
+    return `(unreadable body: ${err.message})`;
+  }
+}
+
 async function fetchConfluencePages(spaceKey) {
   // Required lazily so unit tests can run without the Forge runtime.
   const api = require('@forge/api').default;
@@ -46,8 +55,9 @@ async function fetchConfluencePages(spaceKey) {
       route`/wiki/api/v2/spaces/${spaceId}/pages?limit=100&body-format=storage`,
     );
   if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    throw new Error(`Confluence pages request failed: ${res.status} ${body.slice(0, 200)}`);
+    const body = await readErrorBody(res);
+    console.error(`Confluence pages failed: spaceId=${spaceId} status=${res.status} body=${body}`);
+    throw new Error(`Confluence pages request failed: ${res.status} ${body}`);
   }
   const data = await res.json();
   return (data.results || []).map((p) => ({
@@ -76,8 +86,9 @@ async function fetchJiraIssues(projectKey) {
     .asApp()
     .requestJira(route`/rest/api/3/search/jql?jql=${jql}&maxResults=100&fields=summary,description,assignee,reporter,created,updated,labels,status`);
   if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    throw new Error(`Jira search request failed: ${res.status} ${body.slice(0, 200)}`);
+    const body = await readErrorBody(res);
+    console.error(`Jira search failed: jql=${jql} status=${res.status} body=${body}`);
+    throw new Error(`Jira search request failed: ${res.status} ${body}`);
   }
   const data = await res.json();
   return (data.issues || []).map((issue) => ({
