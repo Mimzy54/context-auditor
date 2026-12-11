@@ -1,0 +1,228 @@
+modules:
+  rovo:agent:
+    - key: context-auditor-agent
+      name: Context Auditor
+      description: Audits Confluence spaces and Jira projects for stale, duplicate, conflicting and ownerless knowledge, with evidence for every finding.
+      prompt: >
+        You are Context Auditor, a knowledge-quality agent for business teams.
+        You audit a Confluence space or a Jira project and report stale pages,
+        duplicate content, conflicting values and ownerless or orphaned items.
+        Always run an audit action before answering questions about knowledge
+        quality; never invent findings. Present every finding with its evidence:
+        the page or issue title, its link or key, the measured values behind the
+        flag (age in days, similarity score, conflicting values, missing owner)
+        and a concrete cleanup recommendation. Rank findings by severity and
+        end with the three highest-value cleanups. If the user has not named a
+        space or project, ask which one to audit, or offer the built-in demo
+        dataset. You are read-only: you never edit, move or delete content.
+      conversationStarters:
+        - Audit this Confluence space for stale and duplicate pages
+        - Which pages in this space have no owner?
+        - Find conflicting numbers across our policy pages
+        - Run the demo audit and show me the worst findings
+      actions:
+        - audit-confluence-space
+        - audit-jira-project
+        - list-findings
+        - get-audit-report
+      skills:
+        - knowledge-audit
+  rovo:skill:
+    - key: knowledge-audit
+      source:
+        dir: skills/knowledge-audit
+      dependencies:
+        tools:
+          - audit-confluence-space
+          - audit-jira-project
+          - list-findings
+          - get-audit-report
+  rovo:mcp:
+    - key: context-auditor-mcp
+      name: Context Auditor MCP
+      tools:
+        - mcp-audit-space
+        - mcp-audit-project
+        - mcp-list-findings
+        - mcp-get-report
+  action:
+    - key: audit-confluence-space
+      name: Audit Confluence space
+      function: auditSpace
+      actionVerb: GET
+      description: >
+        Audit a Confluence space for stale, duplicate, conflicting and
+        ownerless pages. Returns ranked findings, each with measured evidence.
+      inputs:
+        spaceKey:
+          title: Space key
+          type: string
+          required: false
+          description: Confluence space key to audit. Omit to audit the built-in demo dataset.
+        staleDays:
+          title: Stale threshold (days)
+          type: integer
+          required: false
+          description: Pages not updated for this many days count as stale. Default 180.
+    - key: audit-jira-project
+      name: Audit Jira project
+      function: auditProject
+      actionVerb: GET
+      description: >
+        Audit a Jira project for stale, duplicate, conflicting and unassigned
+        issues. Returns ranked findings, each with measured evidence.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Jira project key to audit. Omit to audit the built-in demo dataset.
+        staleDays:
+          title: Stale threshold (days)
+          type: integer
+          required: false
+          description: Issues not updated for this many days count as stale. Default 180.
+    - key: list-findings
+      name: List audit findings
+      function: listFindings
+      actionVerb: GET
+      description: >
+        List findings from the most recent audit, optionally filtered by
+        finding type or minimum severity.
+      inputs:
+        findingType:
+          title: Finding type
+          type: string
+          required: false
+          description: One of stale, duplicate, conflict, ownerless, orphan. Omit for all types.
+        minSeverity:
+          title: Minimum severity
+          type: string
+          required: false
+          description: One of low, medium, high, critical. Omit for all severities.
+    - key: get-audit-report
+      name: Get audit report
+      function: getReport
+      actionVerb: GET
+      description: >
+        Get the full evidence-cited cleanup report from the most recent audit,
+        including scores, counts and the top recommended cleanups.
+      inputs:
+        format:
+          title: Report format
+          type: string
+          required: false
+          description: markdown or json. Default markdown.
+    - key: mcp-audit-space
+      name: Audit Confluence space (MCP)
+      function: auditSpace
+      actionVerb: GET
+      description: >
+        MCP tool: audit a Confluence space for stale, duplicate, conflicting
+        and ownerless pages. Read-only; works from explicit inputs only.
+      inputs:
+        spaceKey:
+          title: Space key
+          type: string
+          required: false
+          description: Confluence space key. Omit for the built-in demo dataset.
+        staleDays:
+          title: Stale threshold (days)
+          type: integer
+          required: false
+          description: Stale threshold in days. Default 180.
+    - key: mcp-audit-project
+      name: Audit Jira project (MCP)
+      function: auditProject
+      actionVerb: GET
+      description: >
+        MCP tool: audit a Jira project for stale, duplicate, conflicting and
+        unassigned issues. Read-only; works from explicit inputs only.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Jira project key. Omit for the built-in demo dataset.
+        staleDays:
+          title: Stale threshold (days)
+          type: integer
+          required: false
+          description: Stale threshold in days. Default 180.
+    - key: mcp-list-findings
+      name: List audit findings (MCP)
+      function: listFindings
+      actionVerb: GET
+      description: >
+        MCP tool: list findings from the most recent audit, optionally
+        filtered by type or minimum severity. Read-only.
+      inputs:
+        findingType:
+          title: Finding type
+          type: string
+          required: false
+          description: One of stale, duplicate, conflict, ownerless, orphan.
+        minSeverity:
+          title: Minimum severity
+          type: string
+          required: false
+          description: One of low, medium, high, critical.
+    - key: mcp-get-report
+      name: Get audit report (MCP)
+      function: getReport
+      actionVerb: GET
+      description: >
+        MCP tool: get the full evidence-cited cleanup report from the most
+        recent audit as markdown or JSON. Read-only.
+      inputs:
+        format:
+          title: Report format
+          type: string
+          required: false
+          description: markdown or json. Default markdown.
+  confluence:globalPage:
+    - key: context-auditor-confluence-page
+      resource: context-auditor-ui
+      resolver:
+        function: resolver
+      title: Context Auditor
+      route: context-auditor
+  jira:globalPage:
+    - key: context-auditor-jira-page
+      resource: context-auditor-ui
+      resolver:
+        function: resolver
+      title: Context Auditor
+      route: context-auditor
+  function:
+    - key: auditSpace
+      handler: index.auditSpace
+    - key: auditProject
+      handler: index.auditProject
+    - key: listFindings
+      handler: index.listFindings
+    - key: getReport
+      handler: index.getReport
+    - key: resolver
+      handler: index.resolver
+resources:
+  - key: context-auditor-ui
+    path: static/context-auditor/build
+permissions:
+  scopes:
+    - read:confluence-content.all
+    - read:confluence-space.summary
+    - read:jira-work
+    - storage:app
+app:
+  # Placeholder until `forge register` runs under Diana's Atlassian account.
+  id: ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000000
+  runtime:
+    name: nodejs24.x
+  # app.rovo is enforced from 5 Jan 2027 for rovo:mcp apps. Forge CLI 16.0
+  # schema rejects it today, so it stays commented until the CLI accepts it;
+  # uncomment before any redeploy on/after 5 Jan 2027.
+  # rovo:
+  #   tag: ctxaudit
+  #   description: Audit Confluence and Jira knowledge for stale, duplicate, conflicting and ownerless content with evidence-cited findings
+  #   keywords: ["knowledge-audit", "confluence-cleanup", "jira-hygiene", "stale-content"]
