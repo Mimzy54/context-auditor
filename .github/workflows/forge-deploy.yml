@@ -8,11 +8,15 @@
 # One-time setup (repo Settings > Secrets and variables > Actions):
 #   Secret  FORGE_API_TOKEN  — Atlassian API token with Forge scopes
 #   Secret  FORGE_EMAIL      — miraclechukwu624@gmail.com
-#   Variable ATLASSIAN_SITE  — e.g. context-auditor-demo.atlassian.net
 #
-# Manual run only (workflow_dispatch). The register step runs once, only
-# while manifest.yml still holds the placeholder app ID, and commits the
-# real ID back — re-registering would disconnect environments and storage.
+# The register step runs once, only while manifest.yml still holds the
+# placeholder app ID, and commits the real ID back — re-registering would
+# disconnect environments and storage. Registration needs a Developer
+# Space: the step below creates one ("Miracle Chukwu") if none exists.
+#
+# Demo site: `forge site provision` creates the 90-day Forge demo site
+# (enterprise Jira/Confluence + Rovo) once; installs target it with
+# --demo-site, so no ATLASSIAN_SITE variable is needed.
 
 name: Forge deploy
 
@@ -25,7 +29,7 @@ on:
   workflow_dispatch:
     inputs:
       install:
-        description: Also install/upgrade on the Atlassian site
+        description: Also install/upgrade on the demo site
         type: boolean
         default: true
 
@@ -41,6 +45,9 @@ jobs:
     env:
       FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
       FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
+      # CI has no TTY: force non-interactive mode so no Forge command prompts
+      # (the analytics-consent prompt killed run #1 at `forge whoami`).
+      FORGE_NON_INTERACTIVE: "on"
     steps:
       - uses: actions/checkout@v4
 
@@ -60,13 +67,76 @@ jobs:
       - name: Install Forge CLI
         run: npm install --global @forge/cli@latest
 
+      - name: Silence Forge CLI prompts (analytics consent + non-interactive)
+        run: |
+          forge settings set usage-analytics false
+          forge settings set non-interactive on
+
       - name: Confirm identity (prints account only, never the token)
-        run: forge whoami
+        run: forge whoami --non-interactive
+
+      - name: Ensure a Developer Space exists (register needs one)
+        run: |
+          forge developer-spaces list --non-interactive --json > /tmp/spaces.json || echo '[]' > /tmp/spaces.json
+          cat /tmp/spaces.json
+          SPACE_ID=$(python3 - <<'PY'
+          import json
+          def find_id(obj):
+              if isinstance(obj, dict):
+                  for k in ("id", "developerSpaceId", "spaceId"):
+                      if isinstance(obj.get(k), str) and obj[k]:
+                          return obj[k]
+                  for v in obj.values():
+                      r = find_id(v)
+                      if r: return r
+              if isinstance(obj, list):
+                  for v in obj:
+                      r = find_id(v)
+                      if r: return r
+              return ""
+          try:
+              print(find_id(json.load(open("/tmp/spaces.json"))))
+          except Exception:
+              print("")
+          PY
+          )
+          if [ -z "$SPACE_ID" ]; then
+            echo "No Developer Space found; creating one."
+            forge developer-spaces create "Miracle Chukwu" --non-interactive --json > /tmp/space-created.json
+            cat /tmp/space-created.json
+            SPACE_ID=$(python3 - <<'PY'
+          import json
+          def find_id(obj):
+              if isinstance(obj, dict):
+                  for k in ("id", "developerSpaceId", "spaceId"):
+                      if isinstance(obj.get(k), str) and obj[k]:
+                          return obj[k]
+                  for v in obj.values():
+                      r = find_id(v)
+                      if r: return r
+              if isinstance(obj, list):
+                  for v in obj:
+                      r = find_id(v)
+                      if r: return r
+              return ""
+          try:
+              print(find_id(json.load(open("/tmp/space-created.json"))))
+          except Exception:
+              print("")
+          PY
+            )
+          fi
+          if [ -z "$SPACE_ID" ]; then
+            echo "Could not determine a Developer Space ID."
+            exit 1
+          fi
+          echo "Using Developer Space: $SPACE_ID"
+          echo "SPACE_ID=$SPACE_ID" >> "$GITHUB_ENV"
 
       - name: Register app once (placeholder ID only)
         run: |
           if grep -q "00000000-0000-4000-8000-000000000000" manifest.yml; then
-            forge register "Context Auditor" --non-interactive --accept-terms
+            forge register "Context Auditor" -s "$SPACE_ID" --non-interactive --accept-terms
             echo "REGISTERED=1" >> "$GITHUB_ENV"
           else
             echo "Manifest already holds a real app ID; skipping register."
@@ -85,10 +155,23 @@ jobs:
       - name: Deploy to development environment
         run: forge deploy --non-interactive
 
-      - name: Install on Confluence and Jira (install, or upgrade if present)
+      - name: Provision demo site (once; already-provisioned is fine)
+        run: |
+          forge site provision --non-interactive 2>&1 | tee /tmp/provision.log || echo "Provision returned non-zero (site may already exist); continuing."
+          SITE_URL=$(grep -oE '[a-z0-9-]+\.atlassian\.net' /tmp/provision.log | head -1 || true)
+          if [ -n "$SITE_URL" ]; then
+            echo "Demo site: $SITE_URL"
+            echo "DEMO_SITE=$SITE_URL" >> "$GITHUB_ENV"
+          fi
+
+      - name: Install on demo site Confluence and Jira (install, or upgrade if present)
         if: inputs.install
         run: |
           for product in confluence jira; do
-            forge install --site "${{ vars.ATLASSIAN_SITE }}" --product "$product" --non-interactive \
-              || forge install --upgrade --site "${{ vars.ATLASSIAN_SITE }}" --product "$product" --non-interactive
+            forge install --demo-site --product "$product" --non-interactive --confirm-scopes \
+              || forge install --upgrade --demo-site --product "$product" --non-interactive --confirm-scopes
           done
+
+      - name: List installations (proof)
+        if: inputs.install
+        run: forge install list --non-interactive || true
