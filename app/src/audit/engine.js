@@ -59,7 +59,13 @@ function severityForStale(age, staleDays) {
 }
 
 function audit(items, options = {}) {
-  const opts = { ...DEFAULTS, ...options };
+  // Ignore undefined option values: spreading {staleDays: undefined}
+  // would override the default and silently disable stale detection
+  // (the Rovo action omits staleDays, the UI passes it explicitly).
+  const opts = { ...DEFAULTS };
+  for (const [k, v] of Object.entries(options || {})) {
+    if (v !== undefined) opts[k] = v;
+  }
   const now = opts.now ? Date.parse(opts.now) : Date.now();
   const findings = [];
   const byId = new Map(items.map((i) => [i.id, i]));
