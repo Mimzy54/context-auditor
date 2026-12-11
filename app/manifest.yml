@@ -214,6 +214,7 @@ resources:
 permissions:
   scopes:
     - read:confluence-content.all
+    - read:page:confluence
     - read:confluence-space.summary
     - read:jira-work
     - storage:app
