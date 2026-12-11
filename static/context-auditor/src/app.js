@@ -14,6 +14,13 @@ function render(result) {
     out.innerHTML = '<p class="empty">No audit yet.</p>';
     return;
   }
+  if (result.error) {
+    const diag = (result.diagnostics || []).map((d) =>
+      `<li><strong>${esc(d.attempt)}</strong> → HTTP ${esc(d.status)}: ${esc(d.body)}</li>`).join('');
+    out.innerHTML = `<p class="error">Audit failed: ${esc(result.error)}. Check the space/project key and that the app has access, then try again.</p>` +
+      (diag ? `<p class="evidence">API diagnostics:</p><ul class="evidence">${diag}</ul>` : '');
+    return;
+  }
   const c = result.counts;
   const scoreCls = result.healthScore >= 70 ? 'score-good' : result.healthScore >= 45 ? 'score-mid' : 'score-bad';
   const kpis = `

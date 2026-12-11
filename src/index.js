@@ -32,31 +32,45 @@ async function loadAudit() {
 }
 
 async function runSpaceAudit(payload = {}) {
-  const { items, source, now } = await loadSpaceItems(payload.spaceKey);
-  const result = audit(items, {
-    staleDays: payload.staleDays || undefined,
-    now: now || undefined,
-  });
   const context = {
     scope: payload.spaceKey ? `Confluence space ${payload.spaceKey}` : 'built-in demo dataset (Confluence pages)',
-    source,
+    source: payload.spaceKey ? 'confluence' : 'demo',
   };
-  await saveAudit(result, context);
-  return summariseForAgent(result, context);
+  try {
+    const { items, source, now, diagnostics } = await loadSpaceItems(payload.spaceKey);
+    context.source = source;
+    const result = audit(items, {
+      staleDays: payload.staleDays || undefined,
+      now: now || undefined,
+    });
+    await saveAudit(result, context);
+    const summary = summariseForAgent(result, context);
+    if (diagnostics && diagnostics.length) summary.diagnostics = diagnostics;
+    return summary;
+  } catch (err) {
+    return { error: err.message, diagnostics: err.diagnostics || [], scope: context.scope };
+  }
 }
 
 async function runProjectAudit(payload = {}) {
-  const { items, source, now } = await loadProjectItems(payload.projectKey);
-  const result = audit(items, {
-    staleDays: payload.staleDays || undefined,
-    now: now || undefined,
-  });
   const context = {
     scope: payload.projectKey ? `Jira project ${payload.projectKey}` : 'built-in demo dataset (Jira issues)',
-    source,
+    source: payload.projectKey ? 'jira' : 'demo',
   };
-  await saveAudit(result, context);
-  return summariseForAgent(result, context);
+  try {
+    const { items, source, now, diagnostics } = await loadProjectItems(payload.projectKey);
+    context.source = source;
+    const result = audit(items, {
+      staleDays: payload.staleDays || undefined,
+      now: now || undefined,
+    });
+    await saveAudit(result, context);
+    const summary = summariseForAgent(result, context);
+    if (diagnostics && diagnostics.length) summary.diagnostics = diagnostics;
+    return summary;
+  } catch (err) {
+    return { error: err.message, diagnostics: err.diagnostics || [], scope: context.scope };
+  }
 }
 
 async function ensureAudit() {
