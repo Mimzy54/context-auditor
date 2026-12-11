@@ -168,10 +168,10 @@ jobs:
         if: inputs.install
         run: |
           for product in confluence jira; do
-            forge install --demo-site --product "$product" --environment development --non-interactive --confirm-scopes \
-              || forge install --upgrade --demo-site --product "$product" --environment development --non-interactive --confirm-scopes
-          done
-
+            forge uninstall --site one-atlas-oaxo.atlassian.net --product "$product" --environment development --non-interactive || true
+            forge install --demo-site --product "$product" --environment development --non-interactive --confirm-scopes
+        done
+      
       - name: List installations (proof)
         if: inputs.install
         run: forge install list --non-interactive || true
