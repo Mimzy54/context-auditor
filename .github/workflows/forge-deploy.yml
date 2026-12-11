@@ -170,7 +170,7 @@ jobs:
           for product in confluence jira; do
             forge uninstall --site one-atlas-oaxo.atlassian.net --product "$product" --environment development --non-interactive || true
             forge install --demo-site --product "$product" --environment development --non-interactive --confirm-scopes
-        done
+          done
       
       - name: List installations (proof)
         if: inputs.install
