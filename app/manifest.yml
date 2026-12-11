@@ -2,7 +2,8 @@ modules:
   rovo:agent:
     - key: context-auditor-agent
       name: Context Auditor
-      description: Audits Confluence spaces and Jira projects for stale, duplicate, conflicting and ownerless knowledge, with evidence for every finding.
+      description: Audits Confluence spaces and Jira projects for stale, duplicate,
+        conflicting and ownerless knowledge, with evidence for every finding.
       prompt: >
         You are Context Auditor, a knowledge-quality agent for business teams.
         You audit a Confluence space or a Jira project and report stale pages,
@@ -11,10 +12,10 @@ modules:
         quality; never invent findings. Present every finding with its evidence:
         the page or issue title, its link or key, the measured values behind the
         flag (age in days, similarity score, conflicting values, missing owner)
-        and a concrete cleanup recommendation. Rank findings by severity and
-        end with the three highest-value cleanups. If the user has not named a
-        space or project, ask which one to audit, or offer the built-in demo
-        dataset. You are read-only: you never edit, move or delete content.
+        and a concrete cleanup recommendation. Rank findings by severity and end
+        with the three highest-value cleanups. If the user has not named a space
+        or project, ask which one to audit, or offer the built-in demo dataset.
+        You are read-only: you never edit, move or delete content.
       conversationStarters:
         - Audit this Confluence space for stale and duplicate pages
         - Which pages in this space have no owner?
@@ -51,14 +52,15 @@ modules:
       function: auditSpace
       actionVerb: GET
       description: >
-        Audit a Confluence space for stale, duplicate, conflicting and
-        ownerless pages. Returns ranked findings, each with measured evidence.
+        Audit a Confluence space for stale, duplicate, conflicting and ownerless
+        pages. Returns ranked findings, each with measured evidence.
       inputs:
         spaceKey:
           title: Space key
           type: string
           required: false
-          description: Confluence space key to audit. Omit to audit the built-in demo dataset.
+          description: Confluence space key to audit. Omit to audit the built-in demo
+            dataset.
         staleDays:
           title: Stale threshold (days)
           type: integer
@@ -87,14 +89,15 @@ modules:
       function: listFindings
       actionVerb: GET
       description: >
-        List findings from the most recent audit, optionally filtered by
-        finding type or minimum severity.
+        List findings from the most recent audit, optionally filtered by finding
+        type or minimum severity.
       inputs:
         findingType:
           title: Finding type
           type: string
           required: false
-          description: One of stale, duplicate, conflict, ownerless, orphan. Omit for all types.
+          description: One of stale, duplicate, conflict, ownerless, orphan. Omit for all
+            types.
         minSeverity:
           title: Minimum severity
           type: string
@@ -118,8 +121,8 @@ modules:
       function: auditSpace
       actionVerb: GET
       description: >
-        MCP tool: audit a Confluence space for stale, duplicate, conflicting
-        and ownerless pages. Read-only; works from explicit inputs only.
+        MCP tool: audit a Confluence space for stale, duplicate, conflicting and
+        ownerless pages. Read-only; works from explicit inputs only.
       inputs:
         spaceKey:
           title: Space key
@@ -154,8 +157,8 @@ modules:
       function: listFindings
       actionVerb: GET
       description: >
-        MCP tool: list findings from the most recent audit, optionally
-        filtered by type or minimum severity. Read-only.
+        MCP tool: list findings from the most recent audit, optionally filtered
+        by type or minimum severity. Read-only.
       inputs:
         findingType:
           title: Finding type
@@ -215,14 +218,6 @@ permissions:
     - read:jira-work
     - storage:app
 app:
-  # Placeholder until `forge register` runs under Diana's Atlassian account.
-  id: ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000000
+  id: ari:cloud:ecosystem::app/fee1ef13-6e9e-473c-897b-1ea5a0844141
   runtime:
     name: nodejs24.x
-  # app.rovo is enforced from 5 Jan 2027 for rovo:mcp apps. Forge CLI 16.0
-  # schema rejects it today, so it stays commented until the CLI accepts it;
-  # uncomment before any redeploy on/after 5 Jan 2027.
-  # rovo:
-  #   tag: ctxaudit
-  #   description: Audit Confluence and Jira knowledge for stale, duplicate, conflicting and ownerless content with evidence-cited findings
-  #   keywords: ["knowledge-audit", "confluence-cleanup", "jira-hygiene", "stale-content"]
