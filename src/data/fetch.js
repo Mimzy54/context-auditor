@@ -43,9 +43,12 @@ async function fetchConfluencePages(spaceKey) {
   const res = await api
     .asApp()
     .requestConfluence(
-      route`/wiki/api/v2/spaces/${spaceId}/pages?limit=100&body-format=storage&include-labels=true`,
+      route`/wiki/api/v2/spaces/${spaceId}/pages?limit=100&body-format=storage`,
     );
-  if (!res.ok) throw new Error(`Confluence pages request failed: ${res.status}`);
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`Confluence pages request failed: ${res.status} ${body.slice(0, 200)}`);
+  }
   const data = await res.json();
   return (data.results || []).map((p) => ({
     id: `page-${p.id}`,
@@ -66,11 +69,16 @@ async function fetchConfluencePages(spaceKey) {
 async function fetchJiraIssues(projectKey) {
   const api = require('@forge/api').default;
   const route = require('@forge/api').route;
-  const jql = encodeURIComponent(`project = "${projectKey}" ORDER BY updated DESC`);
+  // Pass the raw JQL: Forge's route tag percent-encodes interpolated
+  // values itself, so pre-encoding here double-encodes and Jira 400s.
+  const jql = `project = "${projectKey}" ORDER BY updated DESC`;
   const res = await api
     .asApp()
     .requestJira(route`/rest/api/3/search/jql?jql=${jql}&maxResults=100&fields=summary,description,assignee,reporter,created,updated,labels,status`);
-  if (!res.ok) throw new Error(`Jira search request failed: ${res.status}`);
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`Jira search request failed: ${res.status} ${body.slice(0, 200)}`);
+  }
   const data = await res.json();
   return (data.issues || []).map((issue) => ({
     id: issue.key,
