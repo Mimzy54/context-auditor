@@ -1,0 +1,94 @@
+# Context Auditor — Forge deploy via GitHub Actions secrets.
+#
+# Why CI instead of a local `forge login`: the Forge CLI reads FORGE_EMAIL
+# and FORGE_API_TOKEN from the environment (Atlassian's documented CI route).
+# GitHub Actions secrets are encrypted and masked in logs, so the token
+# never travels through chat and is never visible to anyone but GitHub.
+#
+# One-time setup (repo Settings > Secrets and variables > Actions):
+#   Secret  FORGE_API_TOKEN  — Atlassian API token with Forge scopes
+#   Secret  FORGE_EMAIL      — miraclechukwu624@gmail.com
+#   Variable ATLASSIAN_SITE  — e.g. context-auditor-demo.atlassian.net
+#
+# Manual run only (workflow_dispatch). The register step runs once, only
+# while manifest.yml still holds the placeholder app ID, and commits the
+# real ID back — re-registering would disconnect environments and storage.
+
+name: Forge deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/forge-deploy.yml"
+  workflow_dispatch:
+    inputs:
+      install:
+        description: Also install/upgrade on the Atlassian site
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    env:
+      FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
+      FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install app dependencies
+        run: npm install
+
+      - name: Run tests (a red test stops the deploy)
+        run: npm test
+
+      - name: Build Custom UI
+        run: npm run build:ui
+
+      - name: Install Forge CLI
+        run: npm install --global @forge/cli@latest
+
+      - name: Confirm identity (prints account only, never the token)
+        run: forge whoami
+
+      - name: Register app once (placeholder ID only)
+        run: |
+          if grep -q "00000000-0000-4000-8000-000000000000" manifest.yml; then
+            forge register "Context Auditor" --non-interactive --accept-terms
+            echo "REGISTERED=1" >> "$GITHUB_ENV"
+          else
+            echo "Manifest already holds a real app ID; skipping register."
+          fi
+
+      - name: Commit the real app ID back to the repo
+        if: env.REGISTERED == '1'
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add app/manifest.yml
+          git commit -m "Register Context Auditor Forge app (real app ID)"
+          git push
+
+      - name: Deploy to development environment
+        run: forge deploy --non-interactive
+
+      - name: Install on Confluence and Jira (install, or upgrade if present)
+        if: inputs.install
+        run: |
+          for product in confluence jira; do
+            forge install --site "${{ vars.ATLASSIAN_SITE }}" --product "$product" --non-interactive \
+              || forge install --upgrade --site "${{ vars.ATLASSIAN_SITE }}" --product "$product" --non-interactive
+          done
