@@ -9,6 +9,15 @@ function esc(s) {
   }[c]));
 }
 
+const SEV_COLORS = { critical: '#bf2600', high: '#de350b', medium: '#ff8b00', low: '#4c9aff' };
+function badge(sev) {
+  const bg = SEV_COLORS[sev] || '#5e6c84';
+  return `<span style="display:inline-block;padding:1px 8px;border-radius:8px;font-size:11px;font-weight:700;color:#ffffff;background:${bg};text-transform:uppercase">${esc(sev)}</span>`;
+}
+function typeChip(type) {
+  return `<span style="display:inline-block;padding:1px 8px;border-radius:8px;font-size:11px;font-weight:600;color:#403294;background:#eae6ff">${esc(type)}</span>`;
+}
+
 function render(result) {
   if (!result) {
     out.innerHTML = '<p class="empty">No audit yet.</p>';
@@ -22,29 +31,29 @@ function render(result) {
     return;
   }
   const c = result.counts;
-  const scoreCls = result.healthScore >= 70 ? 'score-good' : result.healthScore >= 45 ? 'score-mid' : 'score-bad';
+  const scoreCls = result.healthScore >= 70 ? '#36b37e' : result.healthScore >= 45 ? '#ff8b00' : '#de350b';
   const kpis = `
-    <div class="kpi score"><div class="num">${esc(result.healthScore)}/100</div>
-      <div class="scorebar"><div class="${scoreCls}" style="width:${Math.max(0, Math.min(100, result.healthScore))}%"></div></div>
-      <div class="lbl">Knowledge health</div></div>` + [
+    <div class="kpi score" style="background:#f4f5f7;border:1px solid #dfe1e6;border-radius:6px;padding:12px 16px;min-width:190px"><div class="num" style="font-size:26px;font-weight:700">${esc(result.healthScore)}/100</div>
+      <div style="height:10px;background:#ffffff;border:1px solid #dfe1e6;border-radius:6px;overflow:hidden;margin:6px 0 4px"><div style="height:100%;border-radius:6px;background:${scoreCls};width:${Math.max(0, Math.min(100, result.healthScore))}%"></div></div>
+      <div class="lbl" style="font-size:12px;color:#5e6c84">Knowledge health</div></div>` + [
     [result.itemCount, 'Items audited'],
     [c.stale, 'Stale'],
     [c.duplicate, 'Duplicates'],
     [c.conflict, 'Conflicts'],
     [c.ownerless, 'Ownerless'],
     [c.orphan, 'Orphaned'],
-  ].map(([n, l]) => `<div class="kpi"><div class="num">${esc(n)}</div><div class="lbl">${esc(l)}</div></div>`).join('');
+  ].map(([n, l]) => `<div class="kpi" style="background:#f4f5f7;border:1px solid #dfe1e6;border-radius:6px;padding:12px 16px;min-width:120px"><div class="num" style="font-size:26px;font-weight:700">${esc(n)}</div><div class="lbl" style="font-size:12px;color:#5e6c84">${esc(l)}</div></div>`).join('');
 
   const top = (result.topCleanups && result.topCleanups.length) ? `
-    <div class="topcard"><h2>Top cleanups — highest value first</h2><ol>${
-      result.topCleanups.map((t) => `<li><span class="badge ${esc(t.severity)}">${esc(t.severity)}</span> <strong>${esc(t.title)}</strong> — ${esc(t.recommendation)}</li>`).join('')
+    <div class="topcard" style="background:#f3f0ff;border:1px solid #d9d2f5;border-radius:8px;padding:14px 18px;margin-bottom:18px"><h2 style="font-size:15px;margin:0 0 8px;color:#403294">Top cleanups — highest value first</h2><ol style="margin:0;padding-left:20px;font-size:13.5px">${
+      result.topCleanups.map((t) => `<li style="margin-bottom:5px">${badge(t.severity)} <strong>${esc(t.title)}</strong> — ${esc(t.recommendation)}</li>`).join('')
     }</ol></div>` : '';
 
   const findings = result.findings.map((f) => `
-    <div class="finding ${esc(f.severity)}">
-      <h3><span class="badge ${esc(f.severity)}">${esc(f.severity)}</span> <span class="typechip">${esc(f.type)}</span> ${esc(f.title)}</h3>
-      <p class="evidence"><strong>Evidence:</strong> ${esc(f.evidence)}</p>
-      <p class="rec"><strong>Cleanup:</strong> ${esc(f.recommendation)}</p>
+    <div class="finding ${esc(f.severity)}" style="border:1px solid #dfe1e6;border-left:4px solid ${SEV_COLORS[f.severity] || '#5e6c84'};border-radius:6px;padding:12px 16px;margin-bottom:10px">
+      <h3 style="margin:0 0 6px;font-size:15px">${badge(f.severity)} ${typeChip(f.type)} ${esc(f.title)}</h3>
+      <p class="evidence" style="font-size:13px;color:#5e6c84;margin:4px 0"><strong>Evidence:</strong> ${esc(f.evidence)}</p>
+      <p class="rec" style="font-size:13px;margin:4px 0 0"><strong>Cleanup:</strong> ${esc(f.recommendation)}</p>
     </div>`).join('');
 
   out.innerHTML = `
