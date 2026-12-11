@@ -30,11 +30,25 @@
     .rec { font-size: 13px; margin: 4px 0 0; }
     .empty { color: var(--muted); font-size: 14px; }
     .error { color: #bf2600; font-size: 14px; }
+    .scorebar { height: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin: 6px 0 4px; }
+    .scorebar > div { height: 100%; border-radius: 6px; }
+    .score-good { background: #36b37e; } .score-mid { background: #ff8b00; } .score-bad { background: #de350b; }
+    .badge { display: inline-block; padding: 1px 7px; border-radius: 8px; font-size: 11px; font-weight: 700; color: #fff; vertical-align: 1px; }
+    .badge.critical { background: #bf2600; } .badge.high { background: #de350b; }
+    .badge.medium { background: #ff8b00; } .badge.low { background: #4c9aff; }
+    .typechip { display: inline-block; padding: 1px 7px; border-radius: 8px; font-size: 11px; font-weight: 600; background: #eae6ff; color: #403294; vertical-align: 1px; }
+    .topcard { background: #f3f0ff; border: 1px solid #d9d2f5; border-radius: 8px; padding: 14px 18px; margin-bottom: 18px; }
+    .topcard h2 { font-size: 15px; margin: 0 0 8px; color: #403294; }
+    .topcard ol { margin: 0; padding-left: 20px; font-size: 13.5px; }
+    .topcard li { margin-bottom: 5px; }
+    .scope-line { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+    .kpi.score { min-width: 190px; }
+    h2.section { font-size: 15px; margin: 18px 0 10px; }
   </style>
 </head>
 <body>
   <h1>Context Auditor</h1>
-  <p class="sub">Find stale, duplicate, conflicting and ownerless knowledge — every finding cites its evidence. Read-only: nothing is edited or deleted.</p>
+  <p class="sub">Find stale, duplicate, conflicting and ownerless knowledge — every finding cites its evidence. Read-only: nothing is edited or deleted. <span id="build-marker">Build 2026-12-11 · diagnostics</span></p>
   <div class="controls">
     <div>
       <label for="product">Audit</label>

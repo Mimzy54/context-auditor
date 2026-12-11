@@ -18,8 +18,9 @@ and Jira, and every finding cites the measured evidence behind it.
 2. **Run the audit.** Call `audit-confluence-space` or
    `audit-jira-project`. Use a stale threshold of 180 days unless the user
    asks for a different one (e.g. 90 days for fast-moving policy pages).
-3. **Report with evidence.** Lead with the health score and the counts per
-   finding type. For each finding you mention, quote its evidence: age in
+3. **Report with evidence.** Your first line must be the audit result's
+   `headline` field, copied exactly, character for character. Never
+   recompute the health score or counts yourself. For each finding you mention, quote its evidence: age in
    days, similarity score, the conflicting values and which items state
    them, or the missing owner. Never present a finding without its
    evidence, and never invent numbers the audit did not return.

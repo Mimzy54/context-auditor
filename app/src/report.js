@@ -63,6 +63,13 @@ function summariseForAgent(result, context = {}) {
     scope: context.scope || 'demo dataset',
     source: context.source || 'demo',
     generatedAt: result.generatedAt,
+    // Verbatim headline for the agent to quote exactly — prevents the
+    // narrating model from recomputing (and misstating) the numbers.
+    headline:
+      `Health score ${result.healthScore}/100 · ${result.itemCount} items audited · ` +
+      `${result.counts.stale} stale · ${result.counts.duplicate} duplicate · ` +
+      `${result.counts.conflict} conflicting · ${result.counts.ownerless} ownerless · ` +
+      `${result.counts.orphan} orphaned`,
     itemCount: result.itemCount,
     healthScore: result.healthScore,
     counts: result.counts,
