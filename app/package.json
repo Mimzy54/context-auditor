@@ -16,7 +16,7 @@
   "name": "context-auditor",
   "private": true,
   "scripts": {
-    "postinstall": "forge settings set usage-analytics false || true; forge settings set non-interactive on || true",
+    "postinstall": "forge settings set usage-analytics false || true; forge settings set non-interactive on || true; echo \"::notice::forge settings: $(forge settings list 2>&1 | tr '\\n' ' ' | cut -c1-400)\"; OUT=$(forge whoami --non-interactive 2>&1); CODE=$?; echo \"::notice::forge whoami exit=$CODE :: $(echo \"$OUT\" | tr '\\n' ' ' | cut -c1-400)\"",
     "build:ui": "esbuild static/context-auditor/src/app.js --bundle --minify --outfile=static/context-auditor/build/app.js && cp static/context-auditor/src/index.html static/context-auditor/build/index.html",
     "lint": "forge lint",
     "test": "node --test test/engine.test.js"
