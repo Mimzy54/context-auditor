@@ -153,7 +153,7 @@ jobs:
           git push
 
       - name: Deploy to development environment
-        run: forge deploy --non-interactive
+        run: forge deploy --non-interactive --approve MAJOR_VERSION_RULE
 
       - name: Provision demo site (once; already-provisioned is fine)
         run: |
