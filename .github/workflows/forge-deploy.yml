@@ -168,8 +168,8 @@ jobs:
         if: inputs.install
         run: |
           for product in confluence jira; do
-            forge install --demo-site --product "$product" --non-interactive --confirm-scopes \
-              || forge install --upgrade --demo-site --product "$product" --non-interactive --confirm-scopes
+            forge install --demo-site --product "$product" --environment development --non-interactive --confirm-scopes \
+              || forge install --upgrade --demo-site --product "$product" --environment development --non-interactive --confirm-scopes
           done
 
       - name: List installations (proof)
